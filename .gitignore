@@ -1,0 +1,15 @@
+﻿node_modules
+dist
+build
+.DS_Store
+.env
+.env.local
+.env.*.local
+*.log
+.vscode
+*.tsbuildinfo
+firebase-debug.*
+.firebaserc
+firebase-emulator-debug.*
+firebase-export*
+serviceAccount*.json

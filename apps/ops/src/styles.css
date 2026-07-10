@@ -1,0 +1,15 @@
+body {
+    margin: 0;
+    font-family: Inter, system-ui, sans-serif;
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+a {
+    color: #0b69ff;
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}

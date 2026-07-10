@@ -1,0 +1,12 @@
+{
+    "name": "@orca/firebase",
+    "version": "0.0.0",
+    "main": "src/index.ts",
+    "types": "src/index.ts",
+    "dependencies": {
+        "firebase": "^10.13.2"
+    },
+    "scripts": {
+        "typecheck": "tsc --noEmit"
+    }
+}

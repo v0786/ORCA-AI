@@ -1,0 +1,36 @@
+﻿{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": ["DOM", "DOM.Iterable", "ES2020"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": {
+      "@orca/shared-types": ["packages/shared-types/src"],
+      "@orca/shared-utils": ["packages/shared-utils/src"],
+      "@orca/ui": ["packages/ui/src"],
+      "@orca/firebase": ["packages/firebase/src"],
+      "@orca/domain": ["packages/domain/src"],
+      "@orca/data-access": ["packages/data-access/src"]
+    }
+  },
+  "references": [
+    { "path": "apps/partner" },
+    { "path": "apps/business" },
+    { "path": "apps/ops" },
+    { "path": "packages/shared-types" },
+    { "path": "packages/shared-utils" },
+    { "path": "packages/ui" },
+    { "path": "packages/firebase" },
+    { "path": "packages/domain" },
+    { "path": "packages/data-access" }
+  ]
+}
