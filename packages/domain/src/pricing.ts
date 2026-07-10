@@ -74,13 +74,13 @@ export const DEFAULT_PRICING_POLICY: PricingPolicyRecord = {
       status: 'ops_review_required'
     },
     {
-      tierId: 'tier-5-to-20-unresolved',
+      tierId: 'tier-5-to-20',
       salesBandGroup: '5_to_20_lakh',
       anchorPartnerPayMinor: 100000,
-      restaurantChargeMinor: null,
+      restaurantChargeMinor: 119900,
       currency: 'INR',
       pricingStrategy: 'fixed_at_anchor',
-      status: 'ops_review_required'
+      status: 'active'
     },
     {
       tierId: 'tier-80-to-1cr-unresolved',

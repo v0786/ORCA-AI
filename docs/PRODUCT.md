@@ -1,16 +1,19 @@
 ﻿# PRODUCT
 
-Phase 0 provides foundational tooling and app structure for ORCA.
+Phase 2 provides foundational ORCA workflow behavior with strict safety boundaries.
 
 Implemented now:
 - monorepo architecture
 - partner, business, and ops application scaffolds
 - shared UI primitives
 - shared types and utilities
-- route placeholders and page shell components
+- shared Firebase initialization and Firestore access foundation
+- transaction-based booking workflow foundation
+- launch pricing-policy foundation with unresolved cases marked ops review
+- private partner sales-estimation workflow
 
 Planned later:
-- partner onboarding workflows
-- business shift publishing
-- ops verification and review features
-- shared Firebase backend integration
+- production authentication and authorization
+- policy/rules hardening with RBAC
+- payments and settlement
+- verification and review lifecycle depth

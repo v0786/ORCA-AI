@@ -1,6 +1,7 @@
 ﻿export { validateFirebaseConfig } from './config';
 export { getOrCreateFirebaseApp } from './firebaseApp';
 export { getOrcaFirestore } from './firestore';
+export { connectOrcaFirestoreEmulator, __resetOrcaFirestoreForTests } from './firestore';
 export {
   FIREBASE_ENVIRONMENT_KEYS,
   type FirebaseAppOptions,

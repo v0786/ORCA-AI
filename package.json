@@ -13,6 +13,10 @@
         "build": "npm run build --workspace @orca/partner && npm run build --workspace @orca/business && npm run build --workspace @orca/ops",
         "lint": "npm run lint --workspaces --if-present",
         "typecheck": "npm run typecheck --workspaces --if-present",
+        "test": "vitest",
+        "test:run": "vitest run",
+        "test:integration:run": "vitest run --config vitest.integration.config.ts",
+        "test:integration": "firebase emulators:exec --config firebase.emulator.json --project orca-local-test --only firestore \"npm run test:integration:run\"",
         "format": "prettier --write .",
         "format:check": "prettier --check ."
     },
@@ -28,9 +32,11 @@
         "eslint-plugin-jsx-a11y": "^6.9.1",
         "eslint-plugin-react": "^7.34.1",
         "eslint-plugin-react-hooks": "^4.6.0",
+        "firebase-tools": "^13.35.1",
         "prettier": "^3.0.0",
         "typescript": "5.5.4",
         "vite": "^5.4.0",
-        "vite-tsconfig-paths": "^4.0.0"
+        "vite-tsconfig-paths": "^4.0.0",
+        "vitest": "^2.1.8"
     }
 }

@@ -1,4 +1,4 @@
-import type { FirebaseOptions } from 'firebase/app';
+import type { FirebaseOptions } from '@firebase/app';
 
 export const FIREBASE_ENVIRONMENT_KEYS = {
   apiKey: 'VITE_FIREBASE_API_KEY',

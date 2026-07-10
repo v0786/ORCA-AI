@@ -5,7 +5,8 @@
     "types": "src/index.ts",
     "dependencies": {
         "@orca/domain": "0.0.0",
-        "@orca/firebase": "0.0.0"
+        "@orca/firebase": "0.0.0",
+        "firebase": "^10.13.2"
     },
     "scripts": {
         "typecheck": "tsc -b"

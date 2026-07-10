@@ -1,4 +1,4 @@
-import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
+import { getApp, getApps, initializeApp, type FirebaseApp } from '@firebase/app';
 import { validateFirebaseConfig } from './config';
 import type { FirebaseAppOptions, FirebaseEnvironment } from './types';
 

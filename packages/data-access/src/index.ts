@@ -9,12 +9,13 @@ import type {
   ShiftRecord
 } from '@orca/domain';
 import {
+  aggregateSalesEstimates,
   COLLECTIONS,
   DEFAULT_PRICING_POLICY,
-  deriveRequestStatus,
-  deriveShiftStatus,
+  isQualifyingCompletionTransition,
   resolveBookingPricing
 } from '@orca/domain';
+import { validateAndComputeBookingTransition, validateEstimateSubmissionRules } from '@orca/domain';
 import { getOrcaFirestore } from '@orca/firebase';
 import {
   collection,
@@ -166,20 +167,19 @@ export async function bookShiftAtomic(params: { shiftId: string; partnerId: stri
     }
 
     const shift = shiftSnapshot.data() as ShiftRecord;
-    if (shift.visibility !== 'public') {
-      throw new Error('Shift is not publicly bookable');
-    }
-    if (!(shift.status === 'open' || shift.status === 'partially_filled')) {
-      throw new Error('Shift is not in a bookable status');
-    }
-    if (shift.bookedCount >= shift.capacity) {
-      throw new Error('Shift capacity is full');
-    }
+    const requestRef = doc(db, COLLECTIONS.manpowerRequests, shift.requestId);
+    const requestSnapshot = await transaction.get(requestRef);
+    const request = requestSnapshot.exists()
+      ? (requestSnapshot.data() as ManpowerRequestRecord)
+      : null;
 
     const existingBooking = await transaction.get(bookingRef);
-    if (existingBooking.exists()) {
-      throw new Error('Partner already booked this shift');
-    }
+    const { nextBookedCount, nextShiftStatus, nextRequestStatus } =
+      validateAndComputeBookingTransition({
+        shift,
+        request,
+        hasExistingBooking: existingBooking.exists()
+      });
 
     const booking: BookingRecord = {
       bookingId,
@@ -197,9 +197,6 @@ export async function bookShiftAtomic(params: { shiftId: string; partnerId: stri
       qualifiesForLaunchPolicy: false
     };
 
-    const nextBookedCount = shift.bookedCount + 1;
-    const nextShiftStatus = deriveShiftStatus(shift.capacity, nextBookedCount);
-
     transaction.set(bookingRef, booking);
     transaction.update(shiftRef, {
       bookedCount: nextBookedCount,
@@ -207,14 +204,10 @@ export async function bookShiftAtomic(params: { shiftId: string; partnerId: stri
       updatedAt: now
     });
 
-    const requestRef = doc(db, COLLECTIONS.manpowerRequests, shift.requestId);
-    const requestSnapshot = await transaction.get(requestRef);
     if (requestSnapshot.exists()) {
-      const request = requestSnapshot.data() as ManpowerRequestRecord;
-      const requestStatus = deriveRequestStatus(request.requiredCount, nextBookedCount);
       transaction.update(requestRef, {
         bookedCount: nextBookedCount,
-        status: requestStatus,
+        status: nextRequestStatus,
         updatedAt: now
       });
     }
@@ -237,7 +230,7 @@ export async function completeBooking(params: { bookingId: string; partnerId: st
     if (booking.partnerId !== params.partnerId) {
       throw new Error('Booking does not belong to partner');
     }
-    if (booking.status !== 'booked') {
+    if (!isQualifyingCompletionTransition(booking.status)) {
       throw new Error('Only booked shifts can be completed');
     }
 
@@ -302,34 +295,23 @@ export async function submitPropertySalesEstimate(params: {
 
   const estimateAndContext = await runTransaction(db, async (transaction) => {
     const existing = await transaction.get(estimateRef);
-    if (existing.exists()) {
-      throw new Error('Estimate already submitted for this booking by this partner');
-    }
-
     const bookingSnapshot = await transaction.get(bookingRef);
-    if (!bookingSnapshot.exists()) {
-      throw new Error('Booking not found');
-    }
-
-    const booking = bookingSnapshot.data() as BookingRecord;
-    if (booking.partnerId !== params.partnerId) {
-      throw new Error('Booking does not belong to partner');
-    }
-    if (booking.status !== 'completed') {
-      throw new Error('Only completed bookings are eligible for estimates');
-    }
-
-    const reason = params.reasonOptional?.trim();
-    if (reason && reason.length > 500) {
-      throw new Error('Estimate reason must be 500 characters or fewer');
-    }
+    const booking = bookingSnapshot.exists() ? (bookingSnapshot.data() as BookingRecord) : null;
+    const reason = validateEstimateSubmissionRules({
+      alreadySubmitted: existing.exists(),
+      bookingExists: booking !== null,
+      bookingPartnerId: booking?.partnerId ?? '',
+      bookingStatus: booking?.status ?? '',
+      submittingPartnerId: params.partnerId,
+      reasonOptional: params.reasonOptional
+    });
 
     const estimate: PropertySalesEstimateRecord = {
       estimateId,
-      businessId: booking.businessId,
-      locationId: booking.locationId,
-      partnerId: booking.partnerId,
-      bookingId: booking.bookingId,
+      businessId: booking!.businessId,
+      locationId: booking!.locationId,
+      partnerId: booking!.partnerId,
+      bookingId: booking!.bookingId,
       selectedSalesBand: params.selectedSalesBand,
       reasonOptional: reason || undefined,
       submittedAt: nowIso(),
@@ -341,8 +323,8 @@ export async function submitPropertySalesEstimate(params: {
 
     return {
       estimate,
-      businessId: booking.businessId,
-      locationId: booking.locationId
+      businessId: booking!.businessId,
+      locationId: booking!.locationId
     };
   });
 
@@ -433,63 +415,17 @@ async function recomputePricingProfile(
     where('locationId', '==', locationId)
   );
   const estimateSnapshots = await getDocs(estimatesQuery);
-
-  const votesByBand = new Map<SalesBand, Set<string>>();
-  for (const entry of estimateSnapshots.docs) {
-    const estimate = entry.data() as PropertySalesEstimateRecord;
-    if (estimate.selectedSalesBand === 'not_sure') {
-      continue;
-    }
-
-    const current = votesByBand.get(estimate.selectedSalesBand) ?? new Set<string>();
-    current.add(estimate.partnerId);
-    votesByBand.set(estimate.selectedSalesBand, current);
-  }
-
-  let totalVotes = 0;
-  let leadingBand: SalesBand | null = null;
-  let leadingCount = 0;
-
-  for (const [band, voters] of votesByBand.entries()) {
-    const count = voters.size;
-    totalVotes += count;
-    if (count > leadingCount) {
-      leadingCount = count;
-      leadingBand = band;
-    }
-  }
-
-  const confidence = totalVotes > 0 ? leadingCount / totalVotes : 0;
-
-  let pricingStatus: PropertyPricingProfileRecord['pricingStatus'] = 'insufficient_data';
-  let activePricingTierId: string | null = null;
-
-  if (totalVotes < policy.minimumIndependentEstimates) {
-    pricingStatus = 'insufficient_data';
-  } else if (confidence < policy.minimumConfidenceForAutoTier) {
-    pricingStatus = 'ops_review_required';
-  } else if (!leadingBand) {
-    pricingStatus = 'insufficient_data';
-  } else {
-    const tier = policy.tiers.find(
-      (entry: PricingPolicyRecord['tiers'][number]) => entry.salesBandGroup === leadingBand
-    );
-    if (!tier || tier.restaurantChargeMinor === null || tier.status === 'ops_review_required') {
-      pricingStatus = 'ops_review_required';
-    } else {
-      pricingStatus = 'active';
-      activePricingTierId = tier.tierId;
-    }
-  }
+  const estimates = estimateSnapshots.docs.map((entry) => entry.data() as PropertySalesEstimateRecord);
+  const aggregation = aggregateSalesEstimates({ estimates, policy });
 
   const profile: PropertyPricingProfileRecord = {
     locationId,
     businessId,
-    estimatedSalesBand: leadingBand,
-    confidenceScore: Number(confidence.toFixed(4)),
-    independentEstimateCount: totalVotes,
-    pricingStatus,
-    activePricingTierId,
+    estimatedSalesBand: aggregation.leadingBand,
+    confidenceScore: aggregation.confidenceScore,
+    independentEstimateCount: aggregation.totalVotes,
+    pricingStatus: aggregation.pricingStatus,
+    activePricingTierId: aggregation.activePricingTierId,
     lastCalculatedAt: nowIso(),
     updatedAt: nowIso(),
     completedBookingCount: 0,

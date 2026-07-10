@@ -1,6 +1,6 @@
 ﻿{
     "indexes": [{
-            "collectionGroup": "manpower_requests",
+            "collectionGroup": "manpowerRequests",
             "queryScope": "COLLECTION",
             "fields": [
                 { "fieldPath": "businessId", "order": "ASCENDING" },
@@ -25,7 +25,7 @@
             ]
         },
         {
-            "collectionGroup": "pricing_policies",
+            "collectionGroup": "pricingPolicies",
             "queryScope": "COLLECTION",
             "fields": [
                 { "fieldPath": "status", "order": "ASCENDING" },

@@ -6,8 +6,9 @@ Phase 1A scope:
 - Firebase app initialization only
 - Strict environment config validation
 - Duplicate initialization protection via `getApps` and `getApp`
+- Shared Firestore accessor for reuse by ORCA data-access package
 
-This package intentionally does not expose Auth, Firestore, Storage, Functions, Messaging, App Check, or Analytics clients.
+This package intentionally does not expose Auth, Storage, Functions, Messaging, App Check, or Analytics clients.
 
 Architecture notes:
 - ORCA Partner, ORCA Business, and ORCA Ops each call this package with app-local environment values.
