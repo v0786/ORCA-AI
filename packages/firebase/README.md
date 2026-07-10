@@ -3,7 +3,7 @@
 Shared ORCA Firebase client initialization package.
 
 Phase 3 scope:
-- Firebase app initialization only
+- Firebase app initialization
 - Strict environment config validation
 - Duplicate initialization protection via `getApps` and `getApp`
 - Shared Firestore accessor for reuse by ORCA data-access package

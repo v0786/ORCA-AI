@@ -2,6 +2,14 @@
 
 A monorepo foundation for ORCA Partner, ORCA Business, and ORCA Ops.
 
+## Logos
+
+| ORCA Business | ORCA Partner | ORCA Ops |
+| --- | --- | --- |
+| ![ORCA Business Logo](docs/assets/logos/orca-business.png) | ![ORCA Partner Logo](docs/assets/logos/orca-partner.png) | ![ORCA Ops Logo](docs/assets/logos/orca-ops.png) |
+
+Place the three logo image files in `docs/assets/logos/` using the exact filenames above.
+
 ## Getting Started
 
 1. Install dependencies:

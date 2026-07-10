@@ -290,7 +290,7 @@ None
 ---
 
 ## 18. Next Recommended Task
-Begin Phase 4 authorization hardening and auth emulator end-to-end flow coverage
+Begin Phase 4 Roles and Access Control foundation
 
 ---
 
@@ -303,6 +303,26 @@ Begin Phase 4 authorization hardening and auth emulator end-to-end flow coverage
 6. Continue from nextTask.
 7. Never invent Founder Decision Pending items.
 8. Update this document before ending the session.
+
+---
+
+## End-of-Day Quality Gate
+- Date/time: 2026-07-10T07:25:00Z
+- Phases reviewed: Phase 2.5 and Phase 3
+- Audit findings: One critical Firestore privilege-escalation path identified and fixed; no other critical defects found.
+- Critical defects found: Business account could create `businessMemberships` for arbitrary `businessId`, enabling potential cross-business access.
+- Critical defects fixed: Added canonical business/location ID constraints in `firebase/firestore.rules` for `businesses`, `businessLocations`, and `businessMemberships` create paths.
+- Tests: 40/40 passing
+- Integration tests: 2/2 passing
+- Build status: PASS (partner/business/ops; chunk-size warnings only)
+- Security state: Auth foundation verified; deny-by-default fallback retained; Storage deny-by-default retained.
+- Dependency audit: 23 total vulnerabilities (1 critical, 4 high, 18 moderate); critical/high fixes currently require semver-major upgrades.
+- Secret scan: No high-signal secret patterns found in tracked files.
+- Git branch: phase-3-auth-real-identity
+- Commit: recorded in git checkpoint for this quality gate
+- Push: recorded in git push step for this quality gate
+- Main merge state: NOT PERFORMED
+- Exact next task: Begin Phase 4 Roles and Access Control foundation
 
 ---
 
@@ -330,6 +350,15 @@ Begin Phase 4 authorization hardening and auth emulator end-to-end flow coverage
 - Validation: typecheck pass; lint pass; unit/domain tests pass (40); emulator integration tests pass (2); root build pass; npm audit reports 23 vulnerabilities.
 - Security: Firestore rules upgraded to auth-aware ownership/access checks with deny-by-default fallback; Storage remains deny-by-default.
 - Identity: accounts/businessMemberships/opsActors added; partner/business signup bootstrap and all app sign-in identity resolution implemented; ops public signup intentionally forbidden.
-- Next task set: Begin Phase 4 authorization hardening and auth emulator end-to-end flow coverage.
+- Next task set: Begin Phase 4 Roles and Access Control foundation.
 
-ORCA_RESUME_STATE={"schemaVersion":1,"currentPhase":"Phase 3 - Authentication + Real Identity Foundation","phaseStatus":"COMPLETE","lastCompletedTask":"Completed Phase 3 real authentication and identity foundation with auth-aware rules and full validation","nextTask":"Begin Phase 4 authorization hardening and auth emulator end-to-end flow coverage","blockers":[],"lastValidation":"typecheck pass; lint pass; unit/domain tests pass (40); emulator integration tests pass (2); root build pass; npm audit reports 23 vulnerabilities (1 critical, 4 high, 18 moderate)","updatedAt":"2026-07-10T07:00:00Z"}
+- 2026-07-10T07:25:00Z
+- Task: End-of-day quality gate for Phase 2.5 and Phase 3.
+- Branch: phase-3-auth-real-identity
+- Validation: npm install pass; typecheck pass; lint pass; tests pass (40); emulator integration tests pass (2); build pass.
+- Security: Critical cross-business membership creation path fixed in Firestore rules; no additional critical defects found.
+- Audit: dependency vulnerabilities unchanged in count (23 total, 1 critical, 4 high, 18 moderate); no high-signal secrets found.
+- Main merge: not performed.
+- Next task set: Begin Phase 4 Roles and Access Control foundation.
+
+ORCA_RESUME_STATE={"schemaVersion":1,"currentPhase":"Phase 3 - Authentication and Real Identity Foundation","phaseStatus":"COMPLETE","lastCompletedTask":"Closed end-of-day quality gate with Phase 2.5 concurrency regression pass and Phase 3 auth/identity verification","nextTask":"Begin Phase 4 Roles and Access Control foundation","blockers":[],"lastValidation":"npm install pass; typecheck pass; lint pass; tests pass (40); integration tests pass (2); build pass; npm audit reports 23 vulnerabilities (1 critical, 4 high, 18 moderate)","updatedAt":"2026-07-10T07:25:00Z"}

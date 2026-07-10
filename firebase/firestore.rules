@@ -18,6 +18,14 @@ service cloud.firestore {
       return hasOwnAccount() && accountDoc().data.accountType == accountType;
     }
 
+    function canonicalBusinessId() {
+      return 'business_' + request.auth.uid;
+    }
+
+    function canonicalLocationId() {
+      return 'location_' + request.auth.uid;
+    }
+
     function hasBusinessAccess(businessId) {
       let membershipPath = /databases/$(database)/documents/businessMemberships/$(request.auth.uid + '_' + businessId);
       return isSignedIn()
@@ -74,6 +82,7 @@ service cloud.firestore {
 
     match /businesses/{businessId} {
       allow create: if hasAccountType('business')
+        && businessId == canonicalBusinessId()
         && request.resource.data.businessId == businessId;
 
       allow read, update: if hasBusinessAccess(resource.data.businessId) || hasOpsAccess();
@@ -82,6 +91,8 @@ service cloud.firestore {
 
     match /businessLocations/{locationId} {
       allow create: if hasAccountType('business')
+        && locationId == canonicalLocationId()
+        && request.resource.data.businessId == canonicalBusinessId()
         && request.resource.data.locationId == locationId;
 
       allow read, update: if hasBusinessAccess(resource.data.businessId) || hasOpsAccess();
@@ -91,6 +102,7 @@ service cloud.firestore {
     match /businessMemberships/{membershipId} {
       allow create: if hasAccountType('business')
         && request.resource.data.accountId == request.auth.uid
+        && request.resource.data.businessId == canonicalBusinessId()
         && membershipId == request.auth.uid + '_' + request.resource.data.businessId
         && request.resource.data.role in ['owner', 'manager']
         && request.resource.data.status in ['pending', 'active'];
