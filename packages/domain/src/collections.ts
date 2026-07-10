@@ -1,4 +1,7 @@
 export const COLLECTIONS = {
+  accounts: 'accounts',
+  businessMemberships: 'businessMemberships',
+  opsActors: 'opsActors',
   businesses: 'businesses',
   businessLocations: 'businessLocations',
   partners: 'partners',

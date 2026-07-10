@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button, Card } from '@orca/ui';
 import { createManpowerRequest, listBusinessRequests } from '@orca/data-access';
 import type { ManpowerRequestRecord, PartnerRole } from '@orca/domain';
-import { getBusinessActorId, getBusinessId, getBusinessLocationId } from '../config/devIdentity';
+import { useBusinessSession } from '../auth/session';
 
 const ROLE_OPTIONS: PartnerRole[] = [
   'trainee',
@@ -38,39 +38,53 @@ const INITIAL_FORM_STATE: RequestFormState = {
 };
 
 export default function ShiftsPage() {
+  const session = useBusinessSession();
   const [formState, setFormState] = useState<RequestFormState>(INITIAL_FORM_STATE);
   const [requests, setRequests] = useState<ManpowerRequestRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  async function loadRequests() {
+  const loadRequests = useCallback(async () => {
+    if (!session.identity) {
+      setRequests([]);
+      return;
+    }
+
     setIsLoading(true);
     setError(null);
 
     try {
-      const data = await listBusinessRequests(getBusinessId());
+      const data = await listBusinessRequests(session.identity.businessId);
       setRequests(data);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Unable to load requests');
     } finally {
       setIsLoading(false);
     }
-  }
+  }, [session.identity]);
 
   useEffect(() => {
     void loadRequests();
-  }, []);
+  }, [loadRequests]);
 
   async function submit(publish: boolean) {
+    if (!session.identity) {
+      setError('Business session is not available.');
+      return;
+    }
+
     setError(null);
     setMessage(null);
 
     try {
+      const defaultLocationId =
+        session.identity.locationIds[0] ?? `location_${session.identity.businessId}`;
+
       await createManpowerRequest({
-        actorId: getBusinessActorId(),
-        businessId: getBusinessId(),
-        locationId: getBusinessLocationId(),
+        actorId: session.identity.actorId,
+        businessId: session.identity.businessId,
+        locationId: defaultLocationId,
         role: formState.role,
         requiredCount: formState.requiredCount,
         shiftDate: formState.shiftDate,

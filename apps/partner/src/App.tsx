@@ -1,5 +1,7 @@
 import { ErrorBoundary } from '@orca/ui';
-import { Routes, Route } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import RequirePartnerAuth from './auth/RequirePartnerAuth';
+import { PartnerSessionProvider, usePartnerSession } from './auth/session';
 import Loader from './components/Loader';
 import PageShell from './components/PageShell';
 import HomePage from './pages/HomePage';
@@ -10,27 +12,65 @@ import EarningsPage from './pages/EarningsPage';
 import ProfilePage from './pages/ProfilePage';
 import NotFoundPage from './pages/NotFoundPage';
 
-export default function App() {
-  const isLoading = false;
+function RootRedirect() {
+  const session = usePartnerSession();
 
-  if (isLoading) {
+  if (session.loading) {
     return <Loader />;
   }
 
+  if (session.authenticated) {
+    return <Navigate to="/home" replace />;
+  }
+
+  return <Navigate to="/login" replace />;
+}
+
+export default function App() {
   return (
-    <ErrorBoundary>
-      <PageShell>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/onboarding" element={<OnboardingPage />} />
-          <Route path="/home" element={<HomePage />} />
-          <Route path="/shifts" element={<ShiftsPage />} />
-          <Route path="/earnings" element={<EarningsPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </PageShell>
-    </ErrorBoundary>
+    <PartnerSessionProvider>
+      <ErrorBoundary>
+        <PageShell>
+          <Routes>
+            <Route path="/" element={<RootRedirect />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/onboarding" element={<OnboardingPage />} />
+            <Route
+              path="/home"
+              element={
+                <RequirePartnerAuth>
+                  <HomePage />
+                </RequirePartnerAuth>
+              }
+            />
+            <Route
+              path="/shifts"
+              element={
+                <RequirePartnerAuth>
+                  <ShiftsPage />
+                </RequirePartnerAuth>
+              }
+            />
+            <Route
+              path="/earnings"
+              element={
+                <RequirePartnerAuth>
+                  <EarningsPage />
+                </RequirePartnerAuth>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <RequirePartnerAuth>
+                  <ProfilePage />
+                </RequirePartnerAuth>
+              }
+            />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </PageShell>
+      </ErrorBoundary>
+    </PartnerSessionProvider>
   );
 }

@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button, Card } from '@orca/ui';
 import { getOpsInspectionSnapshot } from '@orca/data-access';
-import { getOpsActorId } from '../config/devIdentity';
+import { useOpsSession } from '../auth/session';
 
 interface OpsSnapshot {
   businesses: unknown[];
@@ -16,16 +16,22 @@ interface OpsSnapshot {
 }
 
 export default function ShiftsPage() {
+  const session = useOpsSession();
   const [snapshot, setSnapshot] = useState<OpsSnapshot | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function loadSnapshot() {
+  const loadSnapshot = useCallback(async () => {
+    if (!session.identity) {
+      setSnapshot(null);
+      setError('Ops session is not available.');
+      return;
+    }
+
     setIsLoading(true);
     setError(null);
 
     try {
-      getOpsActorId();
       const data = await getOpsInspectionSnapshot();
       setSnapshot(data);
     } catch (loadError) {
@@ -33,11 +39,11 @@ export default function ShiftsPage() {
     } finally {
       setIsLoading(false);
     }
-  }
+  }, [session.identity]);
 
   useEffect(() => {
     void loadSnapshot();
-  }, []);
+  }, [loadSnapshot]);
 
   const counts = snapshot
     ? [

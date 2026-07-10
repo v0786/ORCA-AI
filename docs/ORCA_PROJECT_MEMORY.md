@@ -90,8 +90,40 @@ Verified architecture and paths:
 
 ---
 
+### Phase 2.5
+- Name: Emulator Concurrency Proof
+- Status: COMPLETE
+- Date: 2026-07-10
+- Major outcomes:
+- Firestore emulator configured on deterministic port 8180
+- Transaction-level concurrency integration proof added
+- Validation evidence:
+- npm run test:integration successful (2 tests)
+
+### Phase 3
+- Name: Authentication + Real Identity Foundation
+- Status: COMPLETE
+- Date: 2026-07-10
+- Major outcomes:
+- Shared Firebase Auth accessor, persistence control, and optional auth emulator connector
+- Auth emulator configured on deterministic port 9099
+- ORCA identity model added: accounts, businessMemberships, opsActors
+- Signup bootstrap and sign-in identity resolution in `packages/data-access`
+- Partner/business/ops session providers and protected route guards
+- Runtime workflow pages moved off dev identity to resolved session identity
+- Firestore rules upgraded to conservative auth-aware ownership/access checks with deny-by-default fallback
+- High-value identity policy and guard tests added
+- Validation evidence:
+- npm run typecheck successful
+- npm run lint successful
+- npm test -- --run successful (40 tests)
+- npm run build successful
+- npm run test:integration successful (2 tests)
+
+---
+
 ## 6. Current Phase
-Phase 2.5 - Emulator Concurrency Proof
+Phase 3 - Authentication + Real Identity Foundation
 
 ---
 
@@ -156,12 +188,12 @@ These are current pricing intentions, not permission to invent missing formulas.
 ---
 
 ## 11. Security State
-- Auth status: Not implemented.
-- RBAC status: Not implemented.
-- Firestore rules status: deny-by-default (allow read, write: if false).
+- Auth status: Implemented foundation with Firebase Auth across partner/business/ops apps.
+- RBAC status: Partial foundational role enforcement via account type and membership checks.
+- Firestore rules status: auth-aware ownership/access constraints with deny-by-default fallback.
 - Storage rules status: deny-by-default (allow read, write: if false).
-- Dev identity limitations: VITE_DEV_* values are simulation-only and not production authentication.
-- Production blockers: Missing Auth/RBAC and production authorization model.
+- Dev identity limitations: legacy VITE_DEV_* config remains optional for local fallback scaffolding only.
+- Production blockers: RBAC depth hardening, rule expansion, and end-to-end auth workflow coverage.
 
 ---
 
@@ -172,9 +204,11 @@ These are current pricing intentions, not permission to invent missing formulas.
 - packages/domain/src/pricing.test.ts
 - packages/domain/src/salesEstimation.test.ts
 - packages/data-access/src/bookShiftAtomic.integration.test.ts
-- Unit/domain tests passed: 30/30 passing in latest run.
+- packages/data-access/src/identityPolicy.test.ts
+- packages/data-access/src/identity.test.ts
+- Unit/domain tests passed: 40/40 passing in latest run.
 - Emulator integration tests passed: 2/2 passing in latest run.
-- Emulator status: Configured with Firestore-only deterministic port 8180.
+- Emulator status: Configured with Firestore port 8180 and Auth port 9099.
 - Concurrency integration-test status: PROVEN BY EMULATOR INTEGRATION TEST.
 
 ---
@@ -194,46 +228,59 @@ Latest command results:
 
 ## 14. Known Technical Debt
 - npm audit vulnerabilities remain (23 total: 18 moderate, 4 high, 1 critical) requiring semver-major upgrades for fixes.
-- Partner build chunk warning above 500 kB.
-- Authentication and production authorization are not implemented.
+- Partner/business/ops build chunk warnings above 500 kB.
+- Production authorization model still needs deeper RBAC and policy hardening.
 - No end-to-end workflow tests yet.
 
 ---
 
 ## 15. Files Added or Modified in Latest Session
-- package.json
-- package-lock.json
-- vitest.config.ts
-- vitest.integration.config.ts
 - firebase.json
 - firebase.emulator.json
-- firebase/firestore.emulator.rules
-- packages/domain/src/booking.ts
-- packages/domain/src/salesEstimation.ts
-- packages/domain/src/index.ts
-- packages/domain/src/pricing.ts
-- packages/domain/src/booking.test.ts
-- packages/domain/src/pricing.test.ts
-- packages/domain/src/salesEstimation.test.ts
-- packages/data-access/src/index.ts
-- packages/data-access/src/bookShiftAtomic.integration.test.ts
-- packages/data-access/package.json
-- firebase/firestore.indexes.json
 - firebase/firestore.rules
-- firebase/storage.rules
+- apps/partner/src/auth/session.tsx
+- apps/partner/src/auth/RequirePartnerAuth.tsx
+- apps/partner/src/App.tsx
+- apps/partner/src/components/PageShell.tsx
+- apps/partner/src/config/firebase.ts
+- apps/partner/src/env.d.ts
+- apps/partner/src/pages/LoginPage.tsx
+- apps/partner/src/pages/ShiftsPage.tsx
+- apps/business/src/auth/session.tsx
+- apps/business/src/auth/RequireBusinessAuth.tsx
+- apps/business/src/App.tsx
+- apps/business/src/components/PageShell.tsx
+- apps/business/src/config/firebase.ts
+- apps/business/src/env.d.ts
+- apps/business/src/pages/LoginPage.tsx
+- apps/business/src/pages/ShiftsPage.tsx
+- apps/ops/src/auth/session.tsx
+- apps/ops/src/auth/RequireOpsAuth.tsx
+- apps/ops/src/App.tsx
+- apps/ops/src/components/PageShell.tsx
+- apps/ops/src/config/firebase.ts
+- apps/ops/src/env.d.ts
+- apps/ops/src/pages/LoginPage.tsx
+- apps/ops/src/pages/ShiftsPage.tsx
+- packages/firebase/src/auth.ts
+- packages/firebase/src/index.ts
+- packages/domain/src/collections.ts
+- packages/domain/src/models.ts
+- packages/data-access/src/index.ts
+- packages/data-access/src/identity.ts
+- packages/data-access/src/identityPolicy.ts
+- packages/data-access/src/identity.test.ts
+- packages/data-access/src/identityPolicy.test.ts
 - docs/WORKFLOWS.md
 - docs/PRODUCT.md
 - docs/DATABASE.md
+- docs/ORCA_PROJECT_MEMORY.md
 - packages/firebase/README.md
-- packages/firebase/src/firestore.ts
-- packages/firebase/src/index.ts
-- packages/firebase/src/firebaseApp.ts
-- packages/firebase/src/types.ts
 
 ---
 
 ## 16. Last Completed Task
-Completed Phase 2.5 by adding Firestore emulator configuration and real transaction-level concurrency integration tests proving two concurrent partners cannot both book a final slot, then validating full install/typecheck/lint/tests/build pipeline and recording updated canonical memory.
+Completed Phase 3 by implementing real Firebase Authentication and ORCA identity mapping foundation across partner/business/ops apps, adding conservative auth-aware Firestore rules, preserving concurrency guarantees, and validating typecheck/lint/tests/build/integration.
 
 ---
 
@@ -243,7 +290,7 @@ None
 ---
 
 ## 18. Next Recommended Task
-Begin Phase 3 Authentication and Real Identity foundation
+Begin Phase 4 authorization hardening and auth emulator end-to-end flow coverage
 
 ---
 
@@ -277,4 +324,12 @@ Begin Phase 3 Authentication and Real Identity foundation
 - Concurrency proof: two concurrent partners competing for one final slot verified via Firestore emulator transaction integration test.
 - Next task set: Begin Phase 3 Authentication and Real Identity foundation.
 
-ORCA_RESUME_STATE={"schemaVersion":1,"currentPhase":"Phase 2.5 - Emulator Concurrency Proof","phaseStatus":"COMPLETE","lastCompletedTask":"Completed Phase 2.5 emulator concurrency proof with Firestore emulator integration tests and full validation","nextTask":"Begin Phase 3 Authentication and Real Identity foundation","blockers":[],"lastValidation":"npm install pass; typecheck pass; lint pass; unit/domain tests pass (30); emulator integration tests pass (2); root build pass; partner/business/ops builds pass; npm audit reports 23 vulnerabilities (1 critical, 4 high, 18 moderate)","updatedAt":"2026-07-10T01:12:00Z"}
+- 2026-07-10T07:00:00Z
+- Task: Phase 3 authentication and real identity foundation implementation and validation.
+- Branch: phase-3-auth-real-identity
+- Validation: typecheck pass; lint pass; unit/domain tests pass (40); emulator integration tests pass (2); root build pass; npm audit reports 23 vulnerabilities.
+- Security: Firestore rules upgraded to auth-aware ownership/access checks with deny-by-default fallback; Storage remains deny-by-default.
+- Identity: accounts/businessMemberships/opsActors added; partner/business signup bootstrap and all app sign-in identity resolution implemented; ops public signup intentionally forbidden.
+- Next task set: Begin Phase 4 authorization hardening and auth emulator end-to-end flow coverage.
+
+ORCA_RESUME_STATE={"schemaVersion":1,"currentPhase":"Phase 3 - Authentication + Real Identity Foundation","phaseStatus":"COMPLETE","lastCompletedTask":"Completed Phase 3 real authentication and identity foundation with auth-aware rules and full validation","nextTask":"Begin Phase 4 authorization hardening and auth emulator end-to-end flow coverage","blockers":[],"lastValidation":"typecheck pass; lint pass; unit/domain tests pass (40); emulator integration tests pass (2); root build pass; npm audit reports 23 vulnerabilities (1 critical, 4 high, 18 moderate)","updatedAt":"2026-07-10T07:00:00Z"}

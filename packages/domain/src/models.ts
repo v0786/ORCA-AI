@@ -1,5 +1,45 @@
 export type CurrencyCode = 'INR';
 
+export type OrcaAccountType = 'partner' | 'business' | 'ops';
+export type OrcaAccountStatus = 'pending' | 'active' | 'suspended' | 'blocked';
+
+export interface OrcaAccountRecord {
+  accountId: string;
+  firebaseUid: string;
+  email: string;
+  emailNormalized: string;
+  displayName: string;
+  accountType: OrcaAccountType;
+  status: OrcaAccountStatus;
+  createdAt: string;
+  updatedAt: string;
+  lastLoginAt: string;
+}
+
+export type BusinessMembershipRole = 'owner' | 'manager';
+export type BusinessMembershipStatus = 'pending' | 'active' | 'suspended' | 'revoked';
+
+export interface BusinessMembershipRecord {
+  membershipId: string;
+  accountId: string;
+  businessId: string;
+  locationIds: string[];
+  role: BusinessMembershipRole;
+  status: BusinessMembershipStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type OpsActorStatus = 'active' | 'suspended';
+
+export interface OpsActorRecord {
+  opsActorId: string;
+  accountId: string;
+  status: OpsActorStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type BusinessStatus = 'pending_review' | 'active' | 'suspended' | 'blocked';
 
 export interface BusinessRecord {
@@ -42,6 +82,7 @@ export type PartnerVerificationStatus = 'pending' | 'under_review' | 'verified' 
 
 export interface PartnerRecord {
   partnerId: string;
+  accountId?: string;
   displayName: string;
   primaryRole: PartnerRole;
   status: PartnerStatus;

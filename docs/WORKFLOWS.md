@@ -12,6 +12,6 @@ Implemented workflow foundations:
 - Ops can inspect read-only cross-collection snapshots.
 
 Limitations:
-- Development identity values are simulation only and not production authentication.
-- Production Firestore and Storage rules remain deny-by-default.
-- Full production authorization and advanced operations flows are intentionally pending.
+- Production Storage rules remain deny-by-default.
+- Firestore rules are now auth-aware and enforce ownership/access boundaries for implemented flows.
+- Full RBAC depth and advanced operations flows are intentionally pending.

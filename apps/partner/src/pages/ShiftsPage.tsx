@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button, Card } from '@orca/ui';
 import {
   bookShiftAtomic,
@@ -8,7 +8,7 @@ import {
   submitPropertySalesEstimate
 } from '@orca/data-access';
 import { SALES_BAND_LABELS, type BookingRecord, type SalesBand, type ShiftRecord } from '@orca/domain';
-import { getPartnerId } from '../config/devIdentity';
+import { usePartnerSession } from '../auth/session';
 
 const SALES_BAND_OPTIONS: SalesBand[] = [
   'below_5_lakh',
@@ -22,6 +22,7 @@ const SALES_BAND_OPTIONS: SalesBand[] = [
 ];
 
 export default function ShiftsPage() {
+  const session = usePartnerSession();
   const [shifts, setShifts] = useState<ShiftRecord[]>([]);
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [selectedBandByBooking, setSelectedBandByBooking] = useState<Record<string, SalesBand>>({});
@@ -30,14 +31,20 @@ export default function ShiftsPage() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  async function loadData() {
+  const loadData = useCallback(async () => {
+    if (!session.identity) {
+      setShifts([]);
+      setBookings([]);
+      return;
+    }
+
     setIsLoading(true);
     setError(null);
 
     try {
       const [publicShifts, partnerBookings] = await Promise.all([
         listPublicOpenShifts(),
-        listPartnerBookings(getPartnerId())
+        listPartnerBookings(session.identity.partnerId)
       ]);
 
       setShifts(publicShifts);
@@ -47,17 +54,22 @@ export default function ShiftsPage() {
     } finally {
       setIsLoading(false);
     }
-  }
+  }, [session.identity]);
 
   useEffect(() => {
     void loadData();
-  }, []);
+  }, [loadData]);
 
   async function handleBook(shiftId: string) {
+    if (!session.identity) {
+      setError('Partner session is not available.');
+      return;
+    }
+
     setError(null);
     setMessage(null);
     try {
-      await bookShiftAtomic({ shiftId, partnerId: getPartnerId() });
+      await bookShiftAtomic({ shiftId, partnerId: session.identity.partnerId });
       setMessage('Booking created.');
       await loadData();
     } catch (bookError) {
@@ -66,10 +78,15 @@ export default function ShiftsPage() {
   }
 
   async function handleComplete(bookingId: string) {
+    if (!session.identity) {
+      setError('Partner session is not available.');
+      return;
+    }
+
     setError(null);
     setMessage(null);
     try {
-      await completeBooking({ bookingId, partnerId: getPartnerId() });
+      await completeBooking({ bookingId, partnerId: session.identity.partnerId });
       setMessage('Booking marked completed.');
       await loadData();
     } catch (completeError) {
@@ -78,6 +95,11 @@ export default function ShiftsPage() {
   }
 
   async function handleEstimateSubmit(bookingId: string) {
+    if (!session.identity) {
+      setError('Partner session is not available.');
+      return;
+    }
+
     setError(null);
     setMessage(null);
     const selectedSalesBand = selectedBandByBooking[bookingId] ?? 'not_sure';
@@ -86,7 +108,7 @@ export default function ShiftsPage() {
     try {
       await submitPropertySalesEstimate({
         bookingId,
-        partnerId: getPartnerId(),
+        partnerId: session.identity.partnerId,
         selectedSalesBand,
         reasonOptional
       });

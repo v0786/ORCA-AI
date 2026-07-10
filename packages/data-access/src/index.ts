@@ -508,3 +508,6 @@ export async function ensureDefaultPricingPolicy() {
   await setDoc(doc(db, COLLECTIONS.pricingPolicies, created.pricingPolicyId), created);
   return created;
 }
+
+export * from './identity';
+export * from './identityPolicy';

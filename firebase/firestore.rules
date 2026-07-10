@@ -2,6 +2,160 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function accountDoc() {
+      return get(/databases/$(database)/documents/accounts/$(request.auth.uid));
+    }
+
+    function hasOwnAccount() {
+      return isSignedIn() && exists(/databases/$(database)/documents/accounts/$(request.auth.uid));
+    }
+
+    function hasAccountType(accountType) {
+      return hasOwnAccount() && accountDoc().data.accountType == accountType;
+    }
+
+    function hasBusinessAccess(businessId) {
+      let membershipPath = /databases/$(database)/documents/businessMemberships/$(request.auth.uid + '_' + businessId);
+      return isSignedIn()
+        && exists(membershipPath)
+        && get(membershipPath).data.accountId == request.auth.uid
+        && get(membershipPath).data.status == 'active';
+    }
+
+    function hasOpsAccess() {
+      let opsPath = /databases/$(database)/documents/opsActors/$(request.auth.uid);
+      return hasAccountType('ops')
+        && exists(opsPath)
+        && get(opsPath).data.accountId == request.auth.uid
+        && get(opsPath).data.status == 'active';
+    }
+
+    function canReadPublicShift() {
+      return hasAccountType('partner');
+    }
+
+    match /accounts/{accountId} {
+      allow create: if isSignedIn()
+        && accountId == request.auth.uid
+        && request.resource.data.accountId == request.auth.uid
+        && request.resource.data.firebaseUid == request.auth.uid
+        && request.resource.data.accountType in ['partner', 'business']
+        && request.resource.data.status in ['pending', 'active'];
+
+      allow read: if isSignedIn() && accountId == request.auth.uid;
+
+      allow update: if isSignedIn()
+        && accountId == request.auth.uid
+        && resource.data.firebaseUid == request.auth.uid
+        && request.resource.data.accountId == resource.data.accountId
+        && request.resource.data.firebaseUid == resource.data.firebaseUid
+        && request.resource.data.accountType == resource.data.accountType
+        && request.resource.data.status == resource.data.status
+        && request.resource.data.emailNormalized == resource.data.emailNormalized;
+
+      allow delete: if false;
+    }
+
+    match /partners/{partnerId} {
+      allow create: if hasAccountType('partner')
+        && partnerId == request.auth.uid
+        && request.resource.data.partnerId == request.auth.uid
+        && request.resource.data.accountId == request.auth.uid;
+
+      allow read, update: if hasAccountType('partner')
+        && resource.data.accountId == request.auth.uid;
+
+      allow delete: if false;
+    }
+
+    match /businesses/{businessId} {
+      allow create: if hasAccountType('business')
+        && request.resource.data.businessId == businessId;
+
+      allow read, update: if hasBusinessAccess(resource.data.businessId) || hasOpsAccess();
+      allow delete: if false;
+    }
+
+    match /businessLocations/{locationId} {
+      allow create: if hasAccountType('business')
+        && request.resource.data.locationId == locationId;
+
+      allow read, update: if hasBusinessAccess(resource.data.businessId) || hasOpsAccess();
+      allow delete: if false;
+    }
+
+    match /businessMemberships/{membershipId} {
+      allow create: if hasAccountType('business')
+        && request.resource.data.accountId == request.auth.uid
+        && membershipId == request.auth.uid + '_' + request.resource.data.businessId
+        && request.resource.data.role in ['owner', 'manager']
+        && request.resource.data.status in ['pending', 'active'];
+
+      allow read, update: if hasAccountType('business')
+        && resource.data.accountId == request.auth.uid;
+
+      allow delete: if false;
+    }
+
+    match /manpowerRequests/{requestId} {
+      allow create: if hasBusinessAccess(request.resource.data.businessId)
+        && request.resource.data.createdByActorId == request.auth.uid;
+
+      allow read, update: if hasBusinessAccess(resource.data.businessId) || hasOpsAccess();
+      allow delete: if false;
+    }
+
+    match /shifts/{shiftId} {
+      allow create, update: if hasBusinessAccess(request.resource.data.businessId) || hasOpsAccess();
+
+      allow read: if (resource.data.visibility == 'public' && canReadPublicShift())
+        || hasBusinessAccess(resource.data.businessId)
+        || hasOpsAccess();
+
+      allow delete: if false;
+    }
+
+    match /bookings/{bookingId} {
+      allow create: if hasAccountType('partner')
+        && request.resource.data.partnerId == request.auth.uid;
+
+      allow read, update: if (hasAccountType('partner') && resource.data.partnerId == request.auth.uid)
+        || hasBusinessAccess(resource.data.businessId)
+        || hasOpsAccess();
+
+      allow delete: if false;
+    }
+
+    match /propertySalesEstimates/{estimateId} {
+      allow create: if hasAccountType('partner')
+        && request.resource.data.partnerId == request.auth.uid;
+
+      allow read: if (hasAccountType('partner') && resource.data.partnerId == request.auth.uid)
+        || hasBusinessAccess(resource.data.businessId)
+        || hasOpsAccess();
+
+      allow update, delete: if false;
+    }
+
+    match /propertyPricingProfiles/{locationId} {
+      allow read: if hasAccountType('partner') || hasAccountType('business') || hasOpsAccess();
+      allow write: if hasBusinessAccess(request.resource.data.businessId) || hasOpsAccess();
+    }
+
+    match /pricingPolicies/{policyId} {
+      allow read: if isSignedIn();
+      allow write: if hasOpsAccess();
+    }
+
+    match /opsActors/{opsActorId} {
+      allow read: if isSignedIn() && opsActorId == request.auth.uid;
+      allow write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

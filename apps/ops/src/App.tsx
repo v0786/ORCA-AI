@@ -1,8 +1,9 @@
 import { ErrorBoundary } from '@orca/ui';
-import { Routes, Route } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import RequireOpsAuth from './auth/RequireOpsAuth';
+import { OpsSessionProvider, useOpsSession } from './auth/session';
 import Loader from './components/Loader';
 import PageShell from './components/PageShell';
-import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import PartnersPage from './pages/PartnersPage';
@@ -15,31 +16,104 @@ import SupportPage from './pages/SupportPage';
 import AuditLogsPage from './pages/AuditLogsPage';
 import NotFoundPage from './pages/NotFoundPage';
 
-export default function App() {
-  const isLoading = false;
+function RootRedirect() {
+  const session = useOpsSession();
 
-  if (isLoading) {
+  if (session.loading) {
     return <Loader />;
   }
 
+  if (session.authenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return <Navigate to="/login" replace />;
+}
+
+export default function App() {
   return (
-    <ErrorBoundary>
-      <PageShell>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/partners" element={<PartnersPage />} />
-          <Route path="/businesses" element={<BusinessesPage />} />
-          <Route path="/shifts" element={<ShiftsPage />} />
-          <Route path="/verifications" element={<VerificationsPage />} />
-          <Route path="/payments" element={<PaymentsPage />} />
-          <Route path="/disputes" element={<DisputesPage />} />
-          <Route path="/support" element={<SupportPage />} />
-          <Route path="/audit-logs" element={<AuditLogsPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </PageShell>
-    </ErrorBoundary>
+    <OpsSessionProvider>
+      <ErrorBoundary>
+        <PageShell>
+          <Routes>
+            <Route path="/" element={<RootRedirect />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route
+              path="/dashboard"
+              element={
+                <RequireOpsAuth>
+                  <DashboardPage />
+                </RequireOpsAuth>
+              }
+            />
+            <Route
+              path="/partners"
+              element={
+                <RequireOpsAuth>
+                  <PartnersPage />
+                </RequireOpsAuth>
+              }
+            />
+            <Route
+              path="/businesses"
+              element={
+                <RequireOpsAuth>
+                  <BusinessesPage />
+                </RequireOpsAuth>
+              }
+            />
+            <Route
+              path="/shifts"
+              element={
+                <RequireOpsAuth>
+                  <ShiftsPage />
+                </RequireOpsAuth>
+              }
+            />
+            <Route
+              path="/verifications"
+              element={
+                <RequireOpsAuth>
+                  <VerificationsPage />
+                </RequireOpsAuth>
+              }
+            />
+            <Route
+              path="/payments"
+              element={
+                <RequireOpsAuth>
+                  <PaymentsPage />
+                </RequireOpsAuth>
+              }
+            />
+            <Route
+              path="/disputes"
+              element={
+                <RequireOpsAuth>
+                  <DisputesPage />
+                </RequireOpsAuth>
+              }
+            />
+            <Route
+              path="/support"
+              element={
+                <RequireOpsAuth>
+                  <SupportPage />
+                </RequireOpsAuth>
+              }
+            />
+            <Route
+              path="/audit-logs"
+              element={
+                <RequireOpsAuth>
+                  <AuditLogsPage />
+                </RequireOpsAuth>
+              }
+            />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </PageShell>
+      </ErrorBoundary>
+    </OpsSessionProvider>
   );
 }
